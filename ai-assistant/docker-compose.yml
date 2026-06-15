@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  db:
+    # Используем образ с уже встроенным расширением pgvector
+    image: pgvector/pgvector:pg15
+    container_name: ai-assistant_db
+    env_file:
+      - .env
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db_init:/docker-entrypoint-initdb.d
+    restart: always
+
+  redis:
+    image: redis:alpine
+    container_name: ai-assistant_redis
+    command: redis-server --port 6380
+    ports:
+      - "6380:6380"
+    restart: always
+
+  # Воркер Celery для асинхронных задач (LLM, тяжелые SQL)
+  celery_worker:
+    build: 
+      context: .
+      dockerfile: Dockerfile  # Потребуется создать простой Dockerfile позже
+    container_name: ai-assistant_worker
+    command: celery -A app.worker.celery_app worker --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+    restart: always
+
+volumes:
+  postgres_data:
