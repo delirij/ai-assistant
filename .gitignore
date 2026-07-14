@@ -1,37 +1,64 @@
-# Environments
+# Environment files
 .env
-.venv
+.env.*
+.venv/
+.venv*/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+temp_venv/
+.python-version
 
-# Poetry
+# Poetry / packaging
 .poetry/
+*.egg-info/
+build/
+dist/
+.eggs/
+pip-wheel-metadata/
 
-# Python
+# Python cache / compiled artifacts
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.pyo
+*.pyd
 
-# VS Code
-.vscode/
-*.code-workspace
-
-# Pytest / coverage
+# Testing / coverage
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
 
-# Logs
+# Logs / temp files
 logs/
 *.log
+*.pid
+tmp/
+temp/
+
+# Databases / local data
+*.sqlite
+*.sqlite3
+*.db
+app/knowledge_base/db/
+app/knowledge_base/**/*.sqlite3
+db_init/
+
+# IDE / editor
+.vscode/
+.idea/
+*.code-workspace
 
 # Docker
 docker-compose.override.yml
+compose.override.yml
 
 # OS generated files
 .DS_Store

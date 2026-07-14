@@ -1,23 +1,74 @@
 version: '3.8'
 
 services:
-  
   db:
-    image: postgres:15-alpine
+    image: pgvector/pgvector:pg15
     container_name: ai-assistant_db
-    env_file:
-      - .env
+    env_file: .env
     ports:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db_init:/docker-entrypoint-initdb.d
     restart: always
+
   redis:
     image: redis:alpine
     container_name: ai-assistant_redis
+    env_file: .env
+    command: redis-server --port 6380 --bind 0.0.0.0
     ports:
-      -"6379:6379"
+      - "6380:6380"
     restart: always
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-assistant_worker
+    volumes:
+      - ./app:/app/app  
+    env_file: .env
+    environment:
+      - PYTHONPATH=/app
+    command: celery -A app.worker.celery_app:celery worker --loglevel=info
+    depends_on:
+      - db
+      - redis
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: always
+
+  tg_bot:
+    build: .
+    container_name: ai-assistant_tg_bot
+    command: poetry run python -m bot.run_bot
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  api:
+    build: .
+    container_name: ai-assistant_api
+    command: poetry run uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    environment:
+      - PYTHONPATH=/app
+    depends_on:
+      - db
+      - redis
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: always
+
 volumes:
   postgres_data:
